@@ -1,31 +1,52 @@
-import requests, json
+import json
 from urllib.parse import quote
-BASE='https://v3.openstates.org'
-J='ocd-jurisdiction/country:us/state:nv/government'
-def get(key,path,params=None):
+import requests
+
+BASE = "https://v3.openstates.org"
+J = "ocd-jurisdiction/country:us/state:nv/government"
+
+
+def get(key, path, params=None):
     try:
-        r=requests.get(BASE+path,headers={'X-API-KEY':key},params=params,timeout=45)
-        r.raise_for_status(); return r.json()
-    except requests.RequestException as e:
-        raise RuntimeError('Open States request failed: '+str(getattr(e.response,'status_code','network error'))) from None
+        response = requests.get(
+            BASE + path,
+            headers={"X-API-KEY": key},
+            params=params,
+            timeout=45,
+        )
+        response.raise_for_status()
+        return response.json()
+    except requests.RequestException as exc:
+        status = getattr(exc.response, "status_code", "network error")
+        raise RuntimeError(f"Open States request failed: {status}") from None
+
 
 def sessions(key):
-    return get(
-        key,
-        '/jurisdictions/' + quote(J, safe=''),
-        {'include': 'legislative_sessions'}
-    )['legislative_sessions']
+    data = get(key, "/jurisdictions/" + quote(J, safe=""),
+               {"include": "legislative_sessions"})
+    return data["legislative_sessions"]
 
-def bills(key,session):
-    rows={}; page=1
+
+def bills(key, session):
+    rows = {}
+    page = 1
     while True:
-    d=get(key,'/bills',{'jurisdiction':J,'session':session,'page':page,'per_page':10})
-        for b in d['results']:
-            if b['session']!=session: raise ValueError('Unexpected session returned')
-            rows[b['id']]=b
-        if page>=d['pagination']['max_page']: break
-        page+=1
+        data = get(key, "/bills", {
+            "jurisdiction": J,
+            "session": session,
+            "include": ["abstracts", "sources"],
+            "page": page,
+            "per_page": 20,
+        })
+        for bill in data["results"]:
+            if str(bill["session"]) != str(session):
+                raise ValueError("Unexpected session returned")
+            rows[bill["id"]] = bill
+        if page >= data["pagination"]["max_page"]:
+            break
+        page += 1
     return list(rows.values())
+
 
 def compact(b):
     return {'id':b['id'],'bill':b['identifier'],'title':b['title'],'abstracts':[a.get('abstract','') for a in b.get('abstracts',[]) or []],'subjects':b.get('subject',[])}
