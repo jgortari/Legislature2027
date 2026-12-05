@@ -34,7 +34,10 @@ try:
     selected=st.selectbox('Open States session',[s['identifier'] for s in choices],format_func=lambda x:next(s.get('name',x) for s in choices if s['identifier']==x))
     with st.spinner('Retrieving legislative inventory…'): inventory=load_bills(key,selected)
 except Exception as e:
-    st.error('Unable to load legislative inventory. Check API access and session availability.'); st.stop()
+    st.error(f'Unable to load legislative inventory: {type(e).__name__}')
+    if isinstance(e, RuntimeError) and str(e).startswith('Open States request failed: '):
+        st.error(str(e))
+    st.stop()
 st.metric('Available legislative measures',len(inventory))
 if not inventory: st.info('No measures returned by Open States for this session.'); st.stop()
 examples=['Identify all bills that could directly or indirectly impact the City of Reno.','Identify bills that could reduce municipal revenues.','Find potential new funding sources for local governments.','Identify unfunded mandates and public safety costs.','Find bills affecting property tax, C-Tax and redevelopment.']
