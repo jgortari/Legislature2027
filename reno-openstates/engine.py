@@ -10,7 +10,11 @@ def get(key,path,params=None):
         raise RuntimeError('Open States request failed: '+str(getattr(e.response,'status_code','network error'))) from None
 
 def sessions(key):
-    return get(key,'/jurisdictions/'+quote(J,safe=''))['legislative_sessions']
+    return get(
+        key,
+        '/jurisdictions/' + quote(J, safe=''),
+        {'include': 'legislative_sessions'}
+    )['legislative_sessions']
 
 def bills(key,session):
     rows={}; page=1
