@@ -19,7 +19,7 @@ def sessions(key):
 def bills(key,session):
     rows={}; page=1
     while True:
-        d=get(key,'/bills',{'jurisdiction':'Nevada','session':session,'include':['abstracts','sources','versions'],'page':page,'per_page':50})
+      d=get(key,'/bills',{'jurisdiction':J,'session':session,'page':page,'per_page':10})
         for b in d['results']:
             if b['session']!=session: raise ValueError('Unexpected session returned')
             rows[b['id']]=b
