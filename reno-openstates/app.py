@@ -35,10 +35,10 @@ try:
     with st.spinner('Retrieving legislative inventory…'): inventory=load_bills(key,selected)
 except Exception as e:
     st.error(f'Unable to load legislative inventory: {type(e).__name__}')
-    if isinstance(e, KeyError):
+    if isinstance(e, RuntimeError) and str(e).startswith('Open States request failed: '):
+        st.error(str(e))
+    elif isinstance(e, KeyError):
         st.error(f'Missing API field: {e.args[0]}')
-    elif isinstance(e, RuntimeError):
-        st.error('API request failed. Check server configuration.')
     st.stop()
 st.metric('Available legislative measures',len(inventory))
 if not inventory: st.info('No measures returned by Open States for this session.'); st.stop()
